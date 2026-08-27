@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pvz2Nostalgia官网</title>
+    <style>
+        /* --- 全局样式重置与基础设置 --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            /* 禁止选中文字，像游戏一样 */
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "Heiti SC", sans-serif;
+            background-color: #2c3e50;
+            height: 100vh;
+            overflow: hidden;
+            /* 禁止滚动，强制横向切换 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- 主容器布局 (左侧固定 + 右侧内容) --- */
+        .main-container {
+            width: 90%;
+            height: 85vh;
+            background: #8bc34a;
+            /* 草地绿 */
+            border: 8px solid #5d4037;
+            /* 泥土边框 */
+            border-radius: 20px;
+            display: flex;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: #5d4037;
+            background-image: linear-gradient(45deg, #543b32 25%, transparent 25%, transparent 75%, #543b32 75%, #543b32),
+                linear-gradient(45deg, #543b32 25%, transparent 25%, transparent 75%, #543b32 75%, #543b32);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 5px solid #3e2723;
+            z-index: 10;
+            /* --- 修改部分：限制高度并允许溢出 --- */
+            height: 100%;
+            /* 占满容器高度 */
+            overflow: hidden;
+            /* 隐藏超出部分，由内部容器接管滚动 */
+        }
+
+        /* --- 新增：导航滚动容器 --- */
+        .nav-scroll-container {
+            width: 100%;
+            flex: 1;
+            /* 占据剩余空间 */
+            overflow-y: auto;
+            /* 允许Y轴滚动 */
+            margin-top: 10px;
+            /* 与下载模块留点空隙 */
+            /* 自定义滚动条样式（适配Webkit浏览器） */
+            scrollbar-width: thin;
+            scrollbar-color: #ffeb3b #5d4037;
+        }
+
+        .nav-scroll-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .nav-scroll-container::-webkit-scrollbar-track {
+            background: #5d4037;
+            border-radius: 4px;
+        }
+
+        .nav-scroll-container::-webkit-scrollbar-thumb {
+            background: #ffeb3b;
+            /* 按钮同款亮黄色 */
+            border-radius: 4px;
+        }
+
+        .game-logo {
+            font-size: 28px;
+            color: #48ee3c;
+            text-shadow: 3px 3px #21565a;
+            font-weight: 900;
+            margin-bottom: 30px;
+            text-align: center;
+            transform: rotate(-2deg);
+        }
+
+        .download-module {
+            background: #fff;
+            border: 4px solid #3e2723;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            width: 100%;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 0 #3e2723;
+        }
+
+        .download-btn {
+            display: block;
+            background: #4caf50;
+            color: white;
+            text-decoration: none;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            font-weight: bold;
+            border: 2px solid #2e7d32;
+            transition: 0.2s;
+        }
+
+        .download-btn:hover {
+            background: #66bb6a;
+            transform: scale(1.05);
+        }
+
+        .download-btn.ios {
+            background: #2196f3;
+            border-color: #1976d2;
+        }
+
+        /* 导航按钮组 */
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            padding: 0 5px;
+            /* 增加一点内边距，防止贴边 */
+        }
+
+        .nav-btn {
+            background: #ffeb3b;
+            color: #3e2723;
+            border: 3px solid #fbc02d;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            box-shadow: 0 5px 0 #fbc02d;
+            transition: all 0.1s;
+            text-align: center;
+        }
+
+        .nav-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #fbc02d;
+        }
+
+        .nav-btn.active {
+            background: #fff;
+            color: #d50000;
+            border-color: #fff;
+            box-shadow: inset 0 0 10px #ccc;
+        }
+
+        /* --- 右侧内容区域 --- */
+        .content-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            /* 隐藏滚动条 */
+            background: #81c784;
+        }
+
+        /* 页面轨道 - 负责横向移动 */
+        .pages-track {
+            display: flex;
+            height: 100%;
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            /* 丝滑过渡 */
+        }
+
+        /* 单个页面样式 */
+        .page {
+            min-width: 100%;
+            height: 100%;
+            padding: 40px;
+            overflow-y: auto;
+            /* 内容过多允许内部滚动 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* 自定义滚动条样式 */
+            scrollbar-width: thin;
+            scrollbar-color: #5d4037 #8bc34a;
+        }
+
+        .page::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .page::-webkit-scrollbar-track {
+            background: #8bc34a;
+        }
+
+        .page::-webkit-scrollbar-thumb {
+            background: #5d4037;
+            border-radius: 5px;
+        }
+
+        h2 {
+            font-size: 32px;
+            color: #fff;
+            text-shadow: 2px 2px 0 #333;
+            margin-bottom: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 30px;
+            border-radius: 50px;
+            border: 2px solid #fff;
+        }
+
+        /* --- 第一页：主页 --- */
+        #page-home {
+            justify-content: center;
+            background-image: url('./images/PVZ2_BIRTHDAY.webp');
+            /* 草地背景图 */
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        #page-home::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            /* 遮罩让文字更清晰 */
+            z-index: 0;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .hero-image {
+            width: 80%;
+            height: 300px;
+            object-fit: cover;
+            border: 6px solid #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+            background-color: #fff;
+            /* 占位色 */
+        }
+
+        /* --- 专门针对长矩形主图的样式 (透明无框版) --- */
+        .hero-banner {
+            width: 90%;
+            /* 宽度占屏幕90% */
+            height: auto;
+            /* 高度自动，保持比例 */
+            max-height: 500px;
+            /* 限制最大高度 */
+            object-fit: contain;
+            /* 完整显示 */
+
+            /* --- 修改部分 --- */
+            border: none;
+            /* 去掉边框 */
+            background: transparent;
+            /* 背景透明 */
+            box-shadow: none;
+            /* 去掉阴影，让它看起来更扁平，融入背景 */
+            /* --- 修改结束 --- */
+
+            display: block;
+            margin: 20px auto;
+        }
+
+        /* --- 第二页：哔哩哔哩视频页 --- */
+        #page-news {
+            background-color: #c5e1a5;
+        }
+
+        .news-item {
+            background: #fff;
+            margin-bottom: 15px;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 8px solid #ff9800;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .news-item:hover {
+            transform: scale(1.02);
+        }
+
+        .news-date {
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .news-title {
+            font-size: 20px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        /* --- 第三页：开发者 --- */
+        #page-devs {
+            background-color: #aed581;
+        }
+
+        .devs-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+        }
+
+        .dev-card {
+            background: #fff;
+            width: 220px;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 4px solid #5d4037;
+            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .dev-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid #ffeb3b;
+            margin-bottom: 15px;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        .dev-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .dev-role {
+            color: #d50000;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .dev-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        /* --- 第四页：社区 --- */
+        #page-community {
+            background-color: #9ccc65;
+        }
+
+        .community-box {
+            background: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 5px dashed #6ffaff;
+            max-width: 800px;
+            /* 加宽一点以容纳两个二维码 */
+            width: 100%;
+        }
+
+        .qr-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            /* 两个群之间的间距 */
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .qr-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid #ddd;
+            transition: transform 0.3s;
+        }
+
+        .qr-card:hover {
+            transform: scale(1.05);
+            border-color: #47ff47;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .qr-card h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .qr-img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            background-color: #eee;
+        }
+
+        .group-id {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+            color: #d50000;
+            font-size: 16px;
+        }
+
+        /* --- 第五页：FAQ与鸣谢 --- */
+        #page-faq {
+            background-color: #8bc34a;
+        }
+
+        /* 收纳栏样式 (FAQ) */
+        .faq-container {
+            width: 80%;
+            margin-bottom: 30px;
+        }
+
+        details {
+            background: #fff;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #558b2f;
+        }
+
+        summary {
+            padding: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+            background: #dcedc8;
+            list-style: none;
+            /* 隐藏默认三角 */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        summary::after {
+            content: '+';
+            font-size: 20px;
+            color: #333;
+        }
+
+        details[open] summary::after {
+            content: '-';
+        }
+
+        .faq-answer {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        /* 名单样式 (鸣谢) */
+        .thanks-list {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .thanks-item {
+            background: #3e2723;
+            color: #ffeb3b;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            border: 2px solid #fff;
+        }
+
+        /* --- 响应式适配模块 --- */
+
+        /* 1. 平板设备适配 (宽度小于 1024px) */
+        @media (max-width: 1024px) {
+            .main-container {
+                width: 95%;
+                height: 90vh;
+            }
+
+            .sidebar {
+                width: 220px;
+                /* 稍微变窄 */
+            }
+
+            .page {
+                padding: 30px 20px;
+                /* 减小内边距 */
+            }
+        }
+
+        /* 2. 手机设备适配 (宽度小于 768px) */
+        @media (max-width: 768px) {
+            body {
+                background-color: #8bc34a;
+                /* 背景色与网页一致 */
+                padding: 0;
+            }
+
+            .main-container {
+                width: 100%;
+                height: 100vh;
+                border: none;
+                border-radius: 0;
+                flex-direction: column;
+                /* 关键：改为垂直排列，侧边栏在上，内容在下 */
+            }
+
+            /* 侧边栏变为顶部导航条 */
+            .sidebar {
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                /* 按钮横向排列 */
+                flex-wrap: wrap;
+                /* 允许换行 */
+                padding: 10px;
+                border-right: none;
+                border-bottom: 5px solid #3e2723;
+                justify-content: center;
+                gap: 8px;
+            }
+
+            .game-logo {
+                width: 100%;
+                margin-bottom: 10px;
+                font-size: 22px;
+                order: -1;
+                /* 让Logo排在最前面 */
+            }
+
+            .download-module {
+                display: none;
+                /* 手机端隐藏下载模块，节省空间，或者可以移到页脚 */
+            }
+
+            .nav-menu {
+                flex-direction: row;
+                width: 100%;
+                justify-content: space-between;
+                gap: 5px;
+            }
+
+            .nav-btn {
+                font-size: 14px;
+                /* 稍微增大字体，便于阅读 */
+                padding: 12px 8px;
+                /* 增加上下内边距，让按钮更高 */
+                min-height: 44px;
+                /* 符合移动端手指点击的舒适高度标准 */
+                flex: 1;
+                text-align: center;
+            }
+
+            /* 内容区域调整 */
+            .content-area {
+                height: 100%;
+                /* 占满剩余高度 */
+            }
+
+            .page {
+                padding: 20px 15px;
+                align-items: flex-start;
+                /* 左对齐，防止在大屏幕上居中导致溢出 */
+            }
+
+            h2 {
+                font-size: 24px;
+                padding: 8px 20px;
+                width: 100%;
+            }
+
+            /* 特殊模块适配 */
+            .hero-image {
+                width: 100%;
+                /* 图片占满宽度 */
+                height: auto;
+            }
+
+            .devs-container {
+                justify-content: center;
+                /* 居中对齐 */
+                overflow-x: auto;
+                /* 允许卡片横向滚动 */
+                padding-bottom: 10px;
+            }
+
+            .dev-card {
+                min-width: 200px;
+                /* 卡片最小宽度 */
+                margin-right: 15px;
+            }
+
+            .qr-container {
+                flex-direction: column;
+                /* 二维码垂直排列 */
+                align-items: center;
+            }
+
+            .faq-container {
+                width: 100%;
+            }
+        }
+
+        /* 3. 极小屏幕 (宽度小于 360px) */
+        @media (max-width: 360px) {
+            .nav-btn {
+                font-size: 10px;
+                padding: 6px 2px;
+            }
+
+            .game-logo {
+                font-size: 18px;
+            }
+        }
+
+        .news-list-container {
+            display: flex;
+            flex-direction: column-reverse;
+            /* 核心代码：逆向排序 */
+            width: 100%;
+        }
+
+        /* --- 第六页：游戏截图 --- */
+        /* 第六页滚动容器样式 */
+        .scrollable-content {
+            /* 限制最大高度，根据你的屏幕大小调整，例如 90vh 表示视口高度的90% */
+            max-height: 90vh;
+
+            /* 开启垂直滚动条 */
+            overflow-y: auto;
+
+            /* 可选：增加一点内边距，防止内容贴边 */
+            padding-right: 10px;
+
+            /* 可选：如果内容太窄，强制占满宽度 */
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* 优化滚动条样式（可选，让滚动条更好看） */
+        .scrollable-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollable-content::-webkit-scrollbar-thumb {
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .scrollable-content::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        #page-screenshots {
+            background-color: #f1f8e9;
+            /* 柔和的米白色背景 */
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            /* 防止内部滚动，保持全局横向切换 */
+        }
+
+        .screenshot-container {
+            width: 90%;
+            max-width: 1200px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* 大图容器样式 */
+        .big-container {
+            flex: 3;
+            /* 宽度占3份 */
+            min-width: 300px;
+            background: #fff;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            border: 4px solid #c8e6c9;
+            /* 浅绿色边框 */
+        }
+
+        .big-container h3 {
+            background: #4caf50;
+            color: white;
+            margin: 0;
+            padding: 15px;
+            text-align: center;
+            font-size: 20px;
+        }
+
+        .big-img {
+            width: 100%;
+            height: 400px;
+            /* 固定高度，保持美观 */
+            object-fit: cover;
+            /* 图片覆盖容器，不拉伸 */
+            display: block;
+        }
+
+        /* 小图容器样式 */
+        .small-container {
+            flex: 1;
+            /* 宽度占1份 */
+            min-width: 200px;
+            background: #fff;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border: 4px solid #ffccbc;
+            /* 浅橙色边框 */
+        }
+
+        .small-container h3 {
+            background: #ff9800;
+            color: white;
+            margin: 0 0 10px 0;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+
+        .small-img-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            /* 单列布局 */
+            gap: 10px;
+        }
+
+        .small-img-item {
+            border: 2px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .small-img-item:hover {
+            transform: scale(1.05);
+            border-color: #4caf50;
+        }
+
+        .small-img {
+            width: 100%;
+            height: 80px;
+            /* 小图高度 */
+            object-fit: cover;
+            display: block;
+        }
+
+        /* 响应式：在小屏幕上堆叠排列 */
+        @media (max-width: 768px) {
+            .screenshot-container {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .big-container,
+            .small-container {
+                width: 100%;
+                max-width: 500px;
+            }
+
+            .big-img {
+                height: 250px;
+                /* 手机端高度变矮 */
+            }
+        }
+    </style>
+    <style>
+        /* --- 客服按钮样式 --- */
+        .customer-service-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            border: 2px solid #fff;
+            padding: 10px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            transition: all 0.2s;
+        }
+
+        .customer-service-btn:hover {
+            background: #66bb6a;
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+
+    <style>
+        .discord-service-btn {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: #5865F2;
+            color: white;
+            border: 2px solid #fff;
+            padding: 10px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            transition: all 0.2s;
+        }
+
+        .discord-service-btn:hover {
+            background: #7289da;
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+
+    <style>
+        /*语言切换按钮*/
+        .lang-switch-btn {
+            position: absolute;
+            top: 120px;
+            right: 20px;
+            background: #9c27b0;
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 10px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            z-index: 100;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: 0.2s;
+        }
+
+        .lang-switch-btn:hover {
+            background: #ba68c8;
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        /*移动端适配 右上角一组按钮*/
+        @media (max-width:768px) {
+            .customer-service-btn {
+                top: 10px;
+                right: 10px;
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+
+            .discord-service-btn {
+                top: 55px;
+                right: 10px;
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+
+            .lang-switch-btn {
+                top: 100px;
+                right: 10px;
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+        }
+
+        .path-highlight {
+            color: #d50000;
+            font-size: 16px;
+            font-weight: bold;
+        }
+    </style>
+
+    <style>
+        .video-card:hover {
+            transform: translateY(-6px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="main-container">
+        <!-- 左侧边栏 -->
+        <aside class="sidebar">
+            <!-- 1. 固定在顶部的Logo -->
+            <div class="game-logo" data-i18n="big_title">植物大战僵尸2<br>Nostalgia<br>v.2026.09.01.01</div>
+
+            <!-- 2. 固定在顶部的下载模块 -->
+            <div class="download-module">
+                <h3 style="margin-bottom:10px; color:#333;" data-i18n="download_title">立即下载</h3>
+                <a href="https://1860084721.share.123pan.cn/123pan/XTSzvd-oY90" class="download-btn"
+                    data-i18n="download_123">123网盘下载</a>
+                <a href="#" class="download-btn ios" data-i18n="download_goolge">暂未开通</a>
+            </div>
+
+            <!-- 3. 新增：可滚动的导航容器 -->
+            <div class="nav-scroll-container">
+                <!-- 导航菜单 -->
+                <nav class="nav-menu">
+                    <button class="nav-btn active" onclick="switchPage(0)" data-i18n="pag1">首页</button>
+                    <button class="nav-btn" onclick="switchPage(1)" data-i18n="pag2">B站视频</button>
+                    <button class="nav-btn" onclick="switchPage(2)" data-i18n="pag3">开发者信息</button>
+                    <button class="nav-btn" onclick="switchPage(3)" data-i18n="pag4">玩家社区</button>
+                    <button class="nav-btn" onclick="switchPage(4)" data-i18n="pag5">帮助与鸣谢</button>
+                    <button class="nav-btn" onclick="switchPage(5)" data-i18n="pag6">截图展示</button>
+                    <button class="nav-btn" onclick="switchPage(6)" data-i18n="pag7">文件安放指南</button>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 右侧内容区 -->
+        <main class="content-area">
+            <div class="pages-track" id="pagesTrack">
+
+                <!-- 第一页：主页 -->
+                <section class="page" id="page-home">
+                    <div class="hero-content">
+                        <h2 data-i18n="lets_go">现在开启全新的冒险吧！</h2>
+                        <br>
+                        <img src="./images/PVZ2TITLE.webp" alt="草坪" class="hero-banner">
+                        <p style="color:white; font-size: 18px; margin-top: 20px; text-shadow: 1px 1px 3px black;"
+                            data-i18n="home_desc">
+                            准备好迎接僵尸的进攻了吗？<br>
+                            新的伙伴？新的植物朋友？僵王博士的秘密？<br>
+                            等你来体验！
+                        </p>
+                    </div>
+                    <a href="https://work.weixin.qq.com/kfid/kfcca53571a7ba05893" target="_blank"
+                        class="customer-service-btn" data-i18n="game_service">联系客服</a>
+                    <!-- Discord悬浮按钮 -->
+                    <a href="https://discord.gg/6VnqmJtUR" target="_blank" class="discord-service-btn"
+                        data-i18n="join_discord">加入Discord服务器</a>
+
+                    <!--语言切换按钮-->
+                    <button class="lang-switch-btn" onclick="toggleLang()">切换语言 / EN</button>
+                </section>
+
+                <!-- 第二页：哔哩哔哩视频页面（替换原来新闻页面，点击卡片直接跳转B站） -->
+                <section class="page" id="page-news">
+                    <h2 data-i18n="pag2">官方B站视频</h2>
+
+                    <div class="video-list-container" style="width:100%;">
+                        <div class="video-grid"
+                            style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;width:100%;margin-top:20px;">
+                            <!-- 视频卡片：修改 BV号、标题、简介，链接会自动拼接 -->
+                            <div class="video-card"
+                                onclick="window.open('https://www.bilibili.com/video/BV1ASgp6eEHG?vd_source=d678393a4244229f79037e1da1f60b61','_blank')"
+                                style="background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 4px 8px rgba(0,0,0,0.15);transition:0.25s;">
+                                <div class="video-cover"
+                                    style="width:100%;aspect-ratio:16/9;background:url('./videoimages/videoimages1.webp') center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:500;position:relative;">
+                                    <div
+                                        style="position:absolute;inset:0;background:rgba(0,0,0,0.35);border-radius:inherit;">
+                                    </div>
+                                    <span
+                                        style="position:relative;z-index:1;padding:10px 18px;background:rgba(0,0,0,0.55);border-radius:20px;backdrop-filter:blur(4px);"
+                                        data-i18n="go_to_video">点击前往B站观看</span>
+                                </div>
+                                <div style="padding:14px;">
+                                    <h4 style="margin:0 0 6px 0;font-size:17px;color:#222;" data-i18n="game_play_1">
+                                        太极木槿试玩</h4>
+                                    <p style="margin:0;font-size:13px;color:#666;line-height:1.4;"
+                                        data-i18n="game_play_2">展示木槿的强大牵制能力</p>
+                                </div>
+                            </div>
+
+                            <div class="video-card"
+                                onclick="window.open('https://www.bilibili.com/video/BV1ASgp6eEHG?vd_source=d678393a4244229f79037e1da1f60b61','_blank')"
+                                style="background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 4px 8px rgba(0,0,0,0.15);transition:0.25s;">
+                                <div class="video-cover"
+                                    style="width:100%;aspect-ratio:16/9;background:url('./videoimages/videoimages1.webp') center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:500;position:relative;">
+                                    <div
+                                        style="position:absolute;inset:0;background:rgba(0,0,0,0.35);border-radius:inherit;">
+                                    </div>
+                                    <span
+                                        style="position:relative;z-index:1;padding:10px 18px;background:rgba(0,0,0,0.55);border-radius:20px;backdrop-filter:blur(4px);">点击前往B站观看</span>
+                                </div>
+                                <div style="padding:14px;">
+                                    <h4 style="margin:0 0 6px 0;font-size:17px;color:#222;">太极木槿试玩</h4>
+                                    <p style="margin:0;font-size:13px;color:#666;line-height:1.4;">展示木槿的强大牵制能力</p>
+                                </div>
+                            </div>
+
+                            <div
+                                style="margin-top:30px;text-align:center;background:rgba(255,255,255,0.6);padding:20px;border-radius:12px;">
+                                <p style="font-size:17px;color:#222;" data-i18n="bilibili_desc">前往B站主页查看更多实机视频内容</p>
+                                <a href="https://b23.tv/9ceygQN" target="_blank"
+                                    style="display:inline-block;margin-top:12px;background:#fb7299;color:#fff;padding:10px 24px;border-radius:8px;text-decoration:none;font-weight:bold;"
+                                    data-i18n="bilibili_uper">打开B站主页</a>
+                            </div>
+                        </div>
+                </section>
+
+                <!-- 第三页：开发者 -->
+                <section class="page" id="page-devs">
+                    <h2 data-i18n="uper" data-i18n="pag3">开发团队</h2>
+                    <div class="devs-container">
+                        <!-- 卡片 1 -->
+                        <div class="dev-card">
+                            <img src="./images/DRNY.webp" alt="头像" class="dev-avatar">
+                            <div class="dev-name" data-i18n="uper_1">冬日暖阳</div>
+                            <div class="dev-role" data-i18n="uper_1_a">主作者</div>
+                            <div class="dev-desc" data-i18n="uper_1_b">负责核心玩法设计、音乐、游戏代码。</div>
+                        </div>
+                        <!-- 卡片 2 -->
+                        <div class="dev-card">
+                            <img src="./images/KXGD.webp" alt="头像" class="dev-avatar">
+                            <div class="dev-name" data-i18n="uper_2">科学怪蛋</div>
+                            <div class="dev-role" data-i18n="uper_2_a">游戏策划</div>
+                            <div class="dev-desc" data-i18n="uper_2_b">负责游戏代码、新玩法设计。</div>
+                        </div>
+                        <!-- 卡片 3 -->
+                        <div class="dev-card">
+                            <img src="./images/MOBAI.webp" alt="头像" class="dev-avatar">
+                            <div class="dev-name" data-i18n="uper_3">墨白</div>
+                            <div class="dev-role" data-i18n="uper_3_a">副作者兼美术</div>
+                            <div class="dev-desc" data-i18n="uper_3_b">摸鱼一把手</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 第四页：社区 -->
+                <section class="page" id="page-community">
+                    <h2 data-i18n="pag4">玩家社区</h2>
+                    <div class="community-box">
+                        <h3 data-i18n="join_qq">加入官方交流群</h3>
+                        <p data-i18n="join_qq_2">与邻居们交流战术，分享阵型！<br>请扫码加入QQ群</p>
+
+                        <!-- --- 新增：社区下载区域 --- -->
+                        <div class="community-download"
+                            style="background: #fff; border: 4px solid #3e2723; border-radius: 15px; padding: 15px; margin: 20px 0; text-align: center; width: 100%; box-shadow: 0 5px 0 #3e2723;">
+                            <h4 style="margin: 0 0 10px 0; color: #333; font-size: 18px;" data-i18n="download">社区专享下载
+                            </h4>
+                            <a href="https://1860084721.share.123pan.cn/123pan/XTSzvd-oY90" class="download-btn"
+                                data-i18n="download_123"
+                                style="display: block; background: #4caf50; color: white; text-decoration: none; padding: 10px; margin: 5px 0; border-radius: 8px; font-weight: bold; border: 2px solid #2e7d32; transition: 0.2s;">
+                                123网盘下载
+                            </a>
+                            <a href="#" class="download-btn ios" data-i18n="download_goolge"
+                                style="display: block; background: #2196f3; color: white; text-decoration: none; padding: 10px; margin: 5px 0; border-radius: 8px; font-weight: bold; border: 2px solid #1976d2; transition: 0.2s;">
+                                暂未开通
+                            </a>
+                        </div>
+
+                        <!-- 二维码区域 -->
+                        <div class="qr-container">
+                            <!-- 1群 -->
+                            <div class="qr-card">
+                                <h3 data-i18n="group1">交流1群 (已满500人)</h3>
+                                <img src="./images/Q1.webp" alt="1群二维码" class="qr-img">
+                                <span class="group-id" data-i18n="group_id1">群号：1002989210</span>
+                            </div>
+
+                            <!-- 2群 -->
+                            <div class="qr-card">
+                                <h3 data-i18n="group2">交流2群 (已满200人)</h3>
+                                <img src="./images/Q2.webp" alt="2群二维码" class="qr-img">
+                                <span class="group-id" data-i18n="group_id2">群号：1087716026</span>
+                            </div>
+
+                            <!-- 3群 -->
+                            <div class="qr-card">
+                                <h3 data-i18n="group3">交流3群 (推荐)</h3>
+                                <img src="./images/Q3.webp" alt="3群二维码" class="qr-img">
+                                <span class="group-id" data-i18n="group_id3">群号：977643107</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 第五页：FAQ与鸣谢 -->
+                <section class=" page" id="page-faq">
+                    <h2 data-i18n="pag5">帮助中心 & 鸣谢</h2>
+
+                    <!-- 收纳栏样式 FAQ -->
+                    <div class="faq-container">
+                        <details>
+                            <summary data-i18n="Q_1">游戏闪退怎么办？</summary>
+                            <div class="faq-answer" data-i18n="A_1">请多尝试进几次，若依然闪退请备份存档后重新下载游戏资源数据包。若依然闪退，请更换设备。</div>
+                        </details>
+                        <details>
+                            <summary data-i18n="Q_2">有没有其他渠道？</summary>
+                            <div class="faq-answer" data-i18n="A_2">目前仅只有QQ群、官网下载渠道。已在决定是否重新上传淘气侠。</div>
+                        </details>
+                        <details>
+                            <summary data-i18n="Q_3">进入游戏出现0ML情况？</summary>
+                            <div class="faq-answer" data-i18n="Q_3">请在QQ群或者官网下载对应资源数据包，资源数据包为.smf后缀。</div>
+                        </details>
+                        <details>
+                            <summary data-i18n="Q_4">目前支持哪些系统？</summary>
+                            <div class="faq-answer" data-i18n="Q_4">目前仅支持安卓10+的系统，过低的系统并不能确保能正常运行。Windows系统可使用模拟器游玩。
+                            </div>
+                        </details>
+                        <details>
+                            <summary data-i18n="Q_5">如何备份存档/怎么寻找存档？</summary>
+                            <div class="faq-answer" data-i18n="Q_5">
+                                请进入文件管理器，找到Android/data/com.ea.game.pvz2_noq/files/No_Backup/pp.dat即可，pp.dat即为游戏存档，放置存档后第一次请离线进入游戏。
+                            </div>
+                        </details>
+                        <details>
+                            <summary data-i18n="Q_6">如何确定最新版本号？</summary>
+                            <div class="faq-answer" data-i18n="Q_6">可前往官方账号、QQ群、官网进行核实，或者游戏内出现更新提示后即需要更新新版本。</div>
+                        </details>
+                    </div>
+
+                    <!-- 名单样式 鸣谢 -->
+                    <div style="background: rgba(255,255,255,0.5); padding: 20px; border-radius: 15px; width: 100%;">
+                        <h3 style="text-align: center; margin-bottom: 15px; color: #333;" data-i18n="thank">特别鸣谢</h3>
+                        <ul class="thanks-list">
+                            <li class="thanks-item">PopCap Games</li>
+                            <li class="thanks-item">EA Games</li>
+                            <li class="thanks-item" data-i18n="TW_Game">拓维游戏</li>
+                            <li class="thanks-item" data-i18n="POP_CAP_CN">宝开中国</li>
+                            <li class="thanks-item" data-i18n="ALL_PLAYER">全体玩家</li>
+                            <li class="thanks-item" data-i18n="SEASON">季节游戏实验室</li>
+                            <li class="thanks-item" data-i18n="uper_2">科学怪蛋</li>
+                            <li class="thanks-item" data-i18n="uper_3">墨白</li>
+                            <li class="thanks-item" data-i18n="uper_4">冷冽恶魂</li>
+                            <li class="thanks-item" data-i18n="uper_5">末影西瓜</li>
+                            <li class="thanks-item" data-i18n="uper_6">浩天</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- 第六页：游戏截图 -->
+                <section class="page" id="page-screenshots">
+                    <div class="scrollable-content">
+                        <h2 data-i18n="game_photo">游戏截图展示</h2>
+                        <div class="screenshot-container">
+
+                            <!-- 大容器：主图展示 -->
+                            <div class="big-container">
+                                <h3 data-i18n="game_photo1">★点击小图预览★</h3>
+                                <!-- 1. 给大图添加 id="main-display-img" -->
+                                <img id="main-display-img" src="./images/MAINBACKGROUND.webp" alt="登录主图"
+                                    class="big-img">
+                            </div>
+
+                            <!-- 小容器：细节缩略图 -->
+                            <div class="small-container">
+                                <h3 data-i18n="game_photo">游戏截图展示</h3>
+                                <div class="small-img-grid">
+                                    <!-- 2. 给小图添加 onclick 事件 -->
+                                    <div class="small-img-item">
+                                        <img src="./images/PLANTS_TUJIAN.webp" alt="植物图鉴" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/MAIN_CAIDAN.webp" alt="主菜单" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/STORE_CHONGZHI.webp" alt="货币兑换" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/ZHUFU.webp" alt="特殊祝福徽章" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/ZOMBIES_TUJIAN.webp" alt="僵尸图鉴" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/MAIN_MENU.webp" alt="登录主界面" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                    <div class="small-img-item">
+                                        <img src="./images/MAIN_EMAIL.webp" alt="邮件系统" class="small-img"
+                                            onclick="changeBigImage(this)">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 第七页：文件安放指南 -->
+                <section class="page" id="page-guide">
+                    <h2 data-i18n="pag7">文件安放指南</h2>
+                    <div
+                        style="background: #fff; padding: 30px; border-radius: 15px; width: 100%; max-width: 800px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <ol style="font-size: 18px; color: #333; line-height: 2;">
+                            <li><span data-i18n="game_use_1">请先下载好游戏本体APK安装包与资源数据包（.smf后缀）。</span></li>
+                            <li><span data-i18n="game_use_2">安装游戏APK，安装完成后先不要进入游戏。</span></li>
+                            <li><span data-i18n="game_use_3">打开手机文件管理器，找到下载好的资源数据包文件。</span></li>
+                            <li>
+                                <span data-i18n="game_use_4">将资源数据包文件移动或复制到以下路径：</span>
+                                <br>
+                                <strong class="path-highlight">Android/obb/com.ea.game.pvz2_noq/</strong>
+                            </li>
+                            <li><span data-i18n="game_use_5">如果没有这个文件夹，可自行创建或进入游戏后（未安装数据包会显示0MB，这是正常的，无需担心）会自动生成。</span>
+                            </li>
+                            <li>
+                                <span data-i18n="game_use_6">确认文件后缀名为</span>
+                                <strong class="path-highlight">.smf</strong>
+                                <span data-i18n="game_use_6_end">，并确保文件名与游戏要求的版本一致。</span>
+                            </li>
+                            <li><span data-i18n="game_use_8">完成以上步骤后，连接网络进入游戏即可正常游玩。</span></li>
+                        </ol>
+                        <p style="margin-top: 20px; font-size: 14px; color: #666;" data-i18n="game_use_9">
+                            <strong>提示：</strong>如果路径中没有 <strong>com.ea.game.pvz2_noq</strong> 文件夹，请手动创建一个或进入一次游戏后退出即可。
+                        </p>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- JavaScript 逻辑部分 ---
+
+        // 1. 获取页面轨道元素（包含所有页面的长条容器）
+        const track = document.getElementById('pagesTrack');
+
+        // 2. 获取所有导航按钮
+        const navButtons = document.querySelectorAll('.nav-btn');
+
+        /**
+         * 切换页面函数
+         * @param {number} index - 要切换到的页面索引 (0 到 4)
+         */
+        function switchPage(index) {
+            // A. 移动右侧内容轨道
+            // 计算移动距离：索引 * -100%
+            // 例如：index=1 -> translateX(-100%), index=2 -> translateX(-200%)
+            track.style.transform = `translateX(-${index * 100}%)`;
+
+            // B. 更新左侧按钮的高亮状态
+            // 先移除所有按钮的 'active' 类
+            navButtons.forEach(btn => btn.classList.remove('active'));
+
+            // 给当前点击的按钮（或对应索引的按钮）添加 'active' 类
+            // 注意：navButtons 包含下载按钮，所以我们需要稍微筛选一下，或者直接对应索引
+            // 在这里，我们假设前5个按钮对应5个页面，或者通过 event 目标来定位
+            // 为了简单，我们重新获取一下当前点击的按钮状态，或者遍历匹配
+
+            // 这里使用一种简单的方法：遍历所有按钮，找到 onclick 包含对应 index 的那个
+            // 或者更简单地，我们在 HTML 中直接传递 this，但为了保持逻辑清晰，我们重新绑定样式
+            navButtons.forEach((btn, i) => {
+                // 这里的逻辑是：前5个按钮对应5个页面 (索引0-4)
+                // 实际上我们的 HTML 结构里，前两个是下载按钮，后5个是导航
+                // 但为了配合上面的 HTML 结构（nav-btn 类同时给了下载和导航），
+                // 我们最好根据点击事件来更新，或者简单地遍历所有 nav-btn
+            });
+
+            // **修正逻辑**：由于 HTML 中下载按钮也是 nav-btn，我们需要精确选中导航按钮
+            // 我们重新选择一下导航菜单里的按钮
+            const menuButtons = document.querySelectorAll('.nav-menu .nav-btn');
+            menuButtons.forEach((btn, i) => {
+                if (i === index) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // 3. 初始化：确保页面加载时在第0页
+        // (HTML中已经默认设置了第一页内容，这里主要是确保逻辑状态一致)
+        switchPage(0);
+
+        // --- 截图交互逻辑 ---
+
+        // 定义一个变量保存默认图片的路径
+        const defaultMainImage = '/Pvz2Nos/images/MAINBACKGROUND.webp';
+
+        // 切换大图函数
+        function changeBigImage(smallImgElement) {
+            const mainImg = document.getElementById('main-display-img');
+            // 获取被点击小图的 src 属性
+            const newSrc = smallImgElement.src;
+
+            // 改变大图的 src
+            mainImg.src = newSrc;
+        }
+
+        // 点击空白处还原逻辑
+        document.addEventListener('click', function (event) {
+            // 检查点击的是不是小图
+            const isSmallImg = event.target.classList.contains('small-img');
+            // 检查点击的是不是大图本身（点击大图本身不应该还原）
+            const isBigImg = event.target.classList.contains('big-img');
+
+            // 如果点击的不是小图，也不是大图（即点击了空白处），则还原
+            if (!isSmallImg && !isBigImg) {
+                const mainImg = document.getElementById('main-display-img');
+                mainImg.src = defaultMainImage;
+            }
+        });
+    </script>
+    <script>
+        // 多语言文本包
+        const locales = {
+            zh: {
+                download_title: "立即下载",
+                download_123: "123网盘下载",
+                download_goolge: "暂未开通",
+                lets_go: "现在开启全新的冒险吧！",
+                home_desc: "准备好迎接僵尸的进攻了吗？<br>新的伙伴？新的植物朋友？僵王博士的秘密？<br>等你来体验！",
+                game_service: "联系客服",
+                join_discord: "加入Discord服务器",
+                uper: "开发团队",
+                uper_1: "冬日暖阳",
+                uper_1_a: "主作者",
+                uper_1_b: "负责核心玩法设计、音乐、游戏代码。",
+                uper_2: "科学怪蛋",
+                uper_2_a: "游戏策划",
+                uper_2_b: "负责游戏代码、新玩法设计。",
+                uper_3: "墨白",
+                uper_3_a: "副作者兼美术",
+                uper_3_b: "摸鱼一把手",
+                join_qq: "加入QQ交流群",
+                join_qq_2: "与邻居们交流战术，分享阵型！<br>请扫码加入QQ群",
+                download: "社区下载专用",
+                group1: "交流群1",
+                group2: "交流群2",
+                group3: "交流群3",
+                group_id1: "群号：1002989210",
+                group_id2: "群号：1087716026",
+                group_id3: "群号：977643107",
+                Q_1: "游戏闪退怎么办？",
+                A_1: "请多尝试进几次，若依然闪退请备份存档后重新下载游戏资源数据包。若依然闪退，请更换设备。",
+                Q_2: "是否还有其他渠道可以下载游玩？",
+                A_2: "目前仅只有QQ群、官网下载渠道。已在决定是否上传淘气侠和谷歌网盘。",
+                Q_3: "进入游戏出现0ML情况？",
+                A_3: "请在QQ群或者官网下载对应资源数据包，资源数据包为.smf后缀。",
+                Q_4: "目前支持哪些系统？",
+                A_4: "目前仅支持安卓10+的系统，过低的系统并不能确保能正常运行。Windows系统可使用模拟器游玩。",
+                Q_5: "如何备份存档/怎么寻找存档？",
+                A_5: "请进入文件管理器，找到Android/data/com.ea.game.pvz2_noq/files/No_Backup/pp.dat即可，pp.dat即为游戏存档，放置存档后第一次请离线进入游戏。",
+                Q_6: "如何确定最新版本号？",
+                A_6: "可前往官方账号、QQ群、官网、Discord进行核实。",
+                TW_Game: "拓维游戏",
+                POP_CAP_CN: "宝开中国",
+                ALL_PLAYER: "全体玩家",
+                SEASON: "季节游戏实验室",
+                uper_4: "冷冽恶魂",
+                uper_5: "末影西瓜",
+                uper_6: "浩天",
+                game_photo: "游戏截图展示",
+                game_photo1: "★点击小图预览★",
+                game_use_title: "文件安放指南",
+                game_use_1: "请先下载好游戏本体APK安装包与资源数据包（.smf后缀）。",
+                game_use_2: "安装游戏APK，安装完成后先不要进入游戏。",
+                game_use_3: "打开手机文件管理器，找到下载好的资源数据包文件。",
+                game_use_4: "将资源数据包文件移动或复制到以下路径：",
+                game_use_5: "如果没有这个文件夹，可自行创建或进入游戏后（未安装数据包会显示0MB，这是正常的，无需担心）会自动生成。",
+                game_use_6: "确认文件后缀名为",
+                game_use_6_end: "，并确保文件名与游戏要求的版本一致。",
+                game_use_8: "完成以上步骤后，连接网络进入游戏即可正常游玩。",
+                game_use_9: "<strong>提示：</strong>如果路径中没有 <strong>com.ea.game.pvz2_noq</strong> 文件夹，请手动创建一个或进入一次游戏后退出即可。",
+                pag1: "首页",
+                pag3: "开发者信息",
+                pag4: "玩家社区",
+                pag5: "帮助与鸣谢",
+                pag6: "截图展示",
+                pag7: "文件安放指南",
+                thank: "特别鸣谢",
+                big_title: "植物大战僵尸2<br>Nostalgia<br>v.2026.08.01.01",
+                pag2: "B站视频",
+                bilibili_desc: "前往B站主页查看更多实机视频内容",
+                game_play_1: "太极木槿试玩",
+                game_play_2: "展示木槿的强大牵制能力",
+                go_to_video: "点击前往B站观看",
+                bilibili_uper: "打开B站主页",
+                btn_lang: "简体中文 / English"
+            },
+            en: {
+                download_title: "Download Now",
+                download_123: "123Pan Download",
+                download_goolge: "Not yet available",
+                lets_go: "Let's embark on a brand new adventure now!",
+                home_desc: "Are you ready to defend against the zombie attack?<br>New partners? New plant friends? The secret of Dr. Zomboss?<br>Wait and experience it yourself!",
+                game_service: "Contact the customer service",
+                join_discord: "Join Discord",
+                uper: "The Development Team",
+                uper_1: "Winter",
+                uper_1_a: "Anthor",
+                uper_1_b: "Responsible for the design of core gameplay, music and game code.",
+                uper_2: "Magnolia",
+                uper_2_a: "Game Design",
+                uper_2_b: "Responsible for game code and gameplay design。",
+                uper_3: "Mo Bai",
+                uper_3_a: "Oropagandize",
+                uper_3_b: "Publicity and Art Design",
+                join_qq: "Join QQ",
+                join_qq_2: "Exchange tactics and share formations with other players!<br>Please scan the QR code with your QQ to join the group.",
+                download: "Download",
+                group1: "Group 1",
+                group2: "Group 2",
+                group3: "Group 3",
+                group_id1: "Group ID: 1002989210",
+                group_id2: "Group ID: 1087716026",
+                group_id3: "Group ID: 977643107",
+                Q_1: "What should I do if the game crashes?",
+                A_1: "Please try several more times. If the game still crashes, please back up your saved data and then re-download the game resource package and installation package. If the problem persists, please change your device.",
+                Q_2: "Are there any other ways to download it?",
+                A_2: "Currently, only the QQ group and the official website offer the download. The decision has been made regarding whether to upload Taoqixia and Google Drive.",
+                Q_3: "What's the reason for seeing 0MB when entering the game?",
+                A_3: "Please download the resource data package from the QQ group or the official website. The file extension of the data package is.smf.",
+                Q_4: "Which systems are currently supported by the game?",
+                A_4: "Currently, it is only compatible with Android 10 and above. Systems with lower versions may not function properly and may frequently crash. Windows users can play the game using a simulator.",
+                Q_5: "How to back up / find the archive?",
+                A_5: "Please go to the file manager, locate Android/data/com.ea.game.pvz2 noq/files/No Backup/pp.dat. This is the game save file, pp.dat. After placing the save file, please enter the game offline for the first time.",
+                Q_6: "How to determine the latest version number of the game?",
+                A_6: "You can verify it on the official website, QQ group, Bilibili, and Discord.",
+                TW_Game: "Talkweb Information System Co., Ltd",
+                POP_CAP_CN: "PopCap China",
+                ALL_PLAYER: "All Player",
+                SEASON: "Seasons Game Lab",
+                uper_4: "Frosty Evil Spirit",
+                uper_5: "Ender Watermelon",
+                uper_6: "Haotian",
+                game_photo: "Game screenshot display",
+                game_photo1: "★Click on the small image to view the preview★",
+                game_use_1: "Please download the game APK and resource data package (.smf suffix).",
+                game_use_2: "Install the APK, do NOT launch the game after installation.",
+                game_use_3: "Open your file manager and locate the downloaded data package.",
+                game_use_4: "Move or copy the data package to this path:",
+                game_use_5: "If the folder does not exist, create it manually. It will also generate automatically when you open the game once(0MB display is normal).",
+                game_use_6: "Make sure the file suffix is",
+                game_use_6_end: " and the filename matches the required game version.",
+                game_use_8: "After finishing above steps, connect to network and launch the game.",
+                game_use_9: "<strong>Hint:</strong>If there is no path <strong>com.ea.game.pvz2_noq</strong> File,Please create it manually or exit after playing one game.",
+                pag1: "Home Page",
+                pag3: "Developer Information",
+                pag4: "Player community",
+                pag5: "Help Center and Acknowledgements",
+                pag6: "Screenshot display",
+                pag7: "File Storage Guide",
+                thank: "Special acknowledgement",
+                big_title: "Plants Vs. Zombies2<br>Nostalgia<br>v.2026.08.01.01",
+                pag2: "Bilibili Videos",
+                bilibili_desc: "Visit our Bilibili channel for more gameplay videos",
+                game_play_1: "Game trial play",
+                game_play_2: "Showcase the new content added in the latest version of the game",
+                go_to_video: "Click to watch on Bilibili",
+                bilibili_uper: "Go to the Bilibili creator's homepage",
+                btn_lang: "简体中文 / English"
+            }
+        };
+
+        // 读取本地存储语言，默认中文
+        let currentLang = localStorage.getItem("pvz_lang") || "zh";
+
+        // 设置语言，遍历所有 data‑i18n 元素替换文本
+        function setLang(lang) {
+            currentLang = lang;
+            localStorage.setItem("pvz_lang", lang);
+            const dict = locales[lang];
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (dict[key]) {
+                    el.innerHTML = dict[key];
+                }
+            })
+        }
+
+        // 切换语言按钮触发函数
+        function toggleLang() {
+            const nextLang = currentLang === "zh" ? "en" : "zh";
+            setLang(nextLang);
+        }
+    </script>
+</body>
+
+</html>
